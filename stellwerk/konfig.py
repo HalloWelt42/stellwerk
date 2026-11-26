@@ -114,7 +114,8 @@ class Teil(BaseModel):
     port: int | None = Field(default=None, ge=1, le=65535)
     pruefadresse: str | None = None
     speicher_gb: float = Field(default=0.5, ge=0, description="Schätzung bis zur ersten Messung")
-    startzeit_s: float = Field(default=60, gt=0)
+    startzeit_s: float = Field(default=60, gt=0, description="so lange darf der Start ohne Fortschritt dauern (Dienstkern)")
+    startzeit_hoechstens_s: float | None = Field(default=None, gt=0, description="länger dauert kein Start, auch mit Fortschritt; leer: Vorgabe des Dienstkerns")
     anhaltezeit_s: float = Field(default=20, gt=0)
     umgebung: dict[str, str] = Field(default_factory=dict)
     umgebung_datei: Path | None = None
@@ -235,7 +236,7 @@ def teil_vorlage(app: App, t: Teil) -> Vorlage:
     Laufzeit braucht."""
     gemeinsam: dict[str, Any] = dict(kennung=app.teilkennung(t.kennung), name=f"{app.name} {t.name}", ordner=t.ordner, port=t.port,
                                      pruefadresse=t.pruefadresse, speicher_gb=t.speicher_gb, startzeit_s=t.startzeit_s,
-                                     anhaltezeit_s=t.anhaltezeit_s, umgebung=t.umgebung, umgebung_datei=t.umgebung_datei, pfad=t.pfad,
+                                     startzeit_hoechstens_s=t.startzeit_hoechstens_s, anhaltezeit_s=t.anhaltezeit_s, umgebung=t.umgebung, umgebung_datei=t.umgebung_datei, pfad=t.pfad,
                                      neustart=t.neustart, aktiv_ab_prozent=t.aktiv_ab_prozent, braucht=[app.teilkennung(b) for b in t.braucht])
     if t.art == Art.NATIV:
         return Vorlage(**gemeinsam, befehl=t.befehl, vorher=t.vorher)

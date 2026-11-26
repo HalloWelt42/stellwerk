@@ -11,7 +11,7 @@ from pathlib import Path
 from dienstkern.zustand import Soll, Zustand
 
 from stellwerk.betrieb import AppZustand, Schaltung
-from stellwerk.konfig import DOCKER, App, Art
+from stellwerk.konfig import DOCKER, App, Art, teil_vorlage
 
 from hilfen import freier_port, offen, schein_docker, server, stellwerk, verwalter
 
@@ -124,6 +124,12 @@ def test_dateien_werden_streng_geprueft(tmp_path: Path):
     assert "doppelt" in _fehler(tmp_path, f'name = "X"\n{teil}befehl = ["true"]\n{teil}befehl = ["true"]\n')
     assert "unbekanntes Feld" in _fehler(tmp_path, f'name = "X"\n{teil}befehl = ["true"]\nstartzeitt_s = 1\n')
     assert "teile" in _fehler(tmp_path, 'name = "X"\n')
+
+
+def test_obergrenze_des_starts_kommt_beim_dienstkern_an(tmp_path: Path):
+    teil = {"kennung": "a", "name": "A", "ordner": str(tmp_path), "befehl": ["true"], "startzeit_s": 30}
+    app = App.model_validate({"kennung": "x", "name": "X", "teile": [teil, {**teil, "kennung": "b", "startzeit_hoechstens_s": 200}]})
+    assert [teil_vorlage(app, t).start_obergrenze_s for t in app.teile] == [90, 200]
 
 
 async def test_folge_und_einzelner_teil(tmp_path: Path):

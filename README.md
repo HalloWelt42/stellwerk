@@ -96,10 +96,11 @@ Je Teil:
 | `compose` | leer | docker: Optionen vor dem Unterbefehl, genau wie das Projekt sie nutzt (`--env-file`, `-f`) |
 | `container` | Pflicht bei docker | Name des Dienstes in der Compose-Datei |
 | `port` | keiner | erreichbar heißt: der Port nimmt Verbindungen an; bei docker Pflicht, wenn keine `pruefadresse` |
-| `pruefadresse` | keine | strenger: eine Antwort unter 500 von dieser Adresse |
+| `pruefadresse` | keine | strenger: eine Antwort unter 500 von dieser Adresse. Antwortet sie mit 500 oder mehr und JSON mit `zustand` `gestoert` oder `ohne_zugang`, endet der Start sofort mit ihrer `meldung` |
 | `braucht` | leer | Teile derselben Webapp, die vorher laufen müssen |
 | `speicher_gb` | 0,5 | Schätzung, bis der Teil gemessen ist |
-| `startzeit_s` | 60 | so lange darf der Start bis zur Erreichbarkeit dauern |
+| `startzeit_s` | 60 | so lange darf der Start ohne Fortschritt dauern, bis er erreichbar ist (Fortschritt: der Teil rechnet oder sein Speicher wächst; bei docker zählt die Zeit fest) |
+| `startzeit_hoechstens_s` | dreimal `startzeit_s` | länger dauert kein Start, auch wenn er noch vorankommt; nie kleiner als `startzeit_s` |
 | `anhaltezeit_s` | 20 | so lange darf das Beenden dauern, danach hart |
 | `umgebung` | leer | zusätzliche Umgebungsvariablen |
 | `umgebung_datei` | keine | Datei mit Zeilen `NAME=WERT`, zum Beispiel die `.env` eines Projekts |
