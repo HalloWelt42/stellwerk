@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sys
 from enum import Enum
 from pathlib import Path
 
@@ -63,6 +64,7 @@ class Verwalter(Kernverwalter):
         self.ordner = ordner
         self.einstellungen = einstellungen
         self.apps: dict[str, App] = {}
+        self.system = sys.platform
         self.prozesse: dict[str, Prozesse] = {}         # je Teil (Kennung des Dienstes), Stand des letzten Takts
         super().__init__(self._lesen, ordner.protokolle, ordner.zustand_datei, herkunft="vom Stellwerk")
 
@@ -97,6 +99,21 @@ class Verwalter(Kernverwalter):
             vorlagen.append(docker_vorlage(self.einstellungen.docker))
         self.apps = gelesen
         return vorlagen, fehler
+
+    async def hochfahren(self) -> None:
+        """Wie der Dienstkern; unter macOS starten danach die Teile frisch, die ihren Weg ins Heimnetz verloren haben."""
+        await super().hochfahren()
+        if self.system == "darwin":
+            for d in self._ohne_heimnetz():
+                log.info("%s lief vor dem Stellwerk und erreicht so das Heimnetz nicht mehr: starte neu", d.vorlage.name)
+                self._nebenbei(self.neu_starten(d.kennung))
+
+    def _ohne_heimnetz(self) -> list[Dienst]:
+        """Übernommene Teile, die selbst ins Heimnetz zugreifen. macOS rechnet die Freigabe "Lokales Netzwerk" dem Programm
+        zu, das den Prozess gestartet hat; ist es beendet, scheitert jeder Zugriff, während der Teil selbst weiter als
+        bereit gilt (HELF-701). Von außen gestartete bleiben unberührt."""
+        kennungen = {a.teilkennung(t.kennung) for a in self.apps.values() for t in a.teile if t.heimnetz}
+        return [d for k, d in self.dienste.items() if k in kennungen and d.zustand == Zustand.LAEUFT and d.prozess is None and d.stand.gruppe]
 
     # ── Teile einer Webapp ───────────────────────────────────────────────
     def teile(self, app: App) -> list[Dienst]:

@@ -123,6 +123,8 @@ class Teil(BaseModel):
     neustart: bool = True
     braucht: list[str] = Field(default_factory=list, description="Teile derselben Webapp, die vorher laufen müssen")
     aktiv_ab_prozent: float = Field(default=5.0, ge=0)
+    heimnetz: bool = Field(default=False, description="nativ: der Teil greift selbst auf Adressen im Heimnetz zu; unter macOS startet er nach "
+                           "einem Neustart des Stellwerks frisch, weil ein verwaister Prozess die Freigabe \"Lokales Netzwerk\" verliert")
     daten: list[Path] = Field(default_factory=list, description="Ordner oder Dateien, deren Größe als Platte des Teils zählt; relativ ab ordner")
 
     @field_validator("ordner", "umgebung_datei", mode="before")
@@ -152,6 +154,8 @@ class Teil(BaseModel):
                 raise ValueError(f"Teil {self.kennung}: art = docker braucht container (den Dienst in der Compose-Datei)")
             if self.befehl or self.vorher:
                 raise ValueError(f"Teil {self.kennung}: art = docker startet über compose, ohne befehl und vorher")
+            if self.heimnetz:
+                raise ValueError(f"Teil {self.kennung}: heimnetz gilt nur für art = nativ")
             if not (self.port or self.pruefadresse):
                 raise ValueError(f"Teil {self.kennung}: art = docker braucht port oder pruefadresse, um zu sehen, ob er läuft")
         return self

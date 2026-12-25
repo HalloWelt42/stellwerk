@@ -96,6 +96,9 @@ sich aus den Repos der Apps neu kopieren. Zurückspielen: Ordner an seinen Ort l
   Ändern misst das Stellwerk im nächsten Takt neu. Volumes von Docker-Teilen misst es nur, solange Docker läuft.
 - Eine Datei wird übergangen mit "zweck: ... höchstens 40": der Zweck ist zu lang, die Erklärung gehört in `beschreibung`.
 - Docker-Teile hängen: Docker Desktop startet noch (bis zu vier Minuten) oder läuft nicht; das Stellwerk wartet darauf.
+- Eine App meldet lauter Dienste im Heimnetz als nicht erreichbar, obwohl sie laufen: ihr Teil lief schon, als das
+  Stellwerk neu startete, und hat dabei unter macOS die Freigabe "Lokales Netzwerk" verloren. Den Teil neu starten; mit
+  `heimnetz = true` in seinem Eintrag macht das Stellwerk es nach jedem eigenen Neustart selbst.
 - Nach einer Installation reagiert nichts: `launchctl print gui/$(id -u)/stellwerk` und `~/Stellwerk/protokolle/start.log`.
 - Eine Webapp läuft doppelt: sie wurde von Hand neben dem Stellwerk gestartet; das Stellwerk übernimmt Teile, die schon
   auf ihrem Port lauschen, und hält beim Anhalten nur den lauschenden Prozess an.

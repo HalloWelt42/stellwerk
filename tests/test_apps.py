@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
 import subprocess
 import sys
 import time
 import tomllib
 from pathlib import Path
 
+import pytest
 from dienstkern.zustand import Soll, Zustand
 
 from stellwerk.betrieb import AppZustand, Schaltung
-from stellwerk.konfig import DOCKER, App, Art, teil_vorlage
+from stellwerk.konfig import DOCKER, App, Art, Ordner, teil_vorlage
 
 from hilfen import freier_port, offen, schein_docker, server, stellwerk, verwalter
 
@@ -147,6 +149,38 @@ async def test_folge_und_einzelner_teil(tmp_path: Path):
     assert not (await v.teil_schalten("probe", "gibtsnicht", Schaltung.STARTEN)).erfolg
     assert (await v.app_schalten("probe", Schaltung.ANHALTEN)).erfolg
     assert not offen(port_b)
+
+
+async def _nach_neustart(o: Ordner, system: str) -> tuple[int | None, int | None]:
+    """Prozessgruppe des Teils vor und nach einem Neustart des Stellwerks."""
+    alt = verwalter(o)
+    await alt.runde()
+    assert (await alt.app_starten("probe")).erfolg
+    vorher = alt.dienste["probe.backend"].stand.gruppe
+    neu = verwalter(o)
+    neu.system = system
+    await neu.hochfahren()
+    if neu._aufgaben:
+        await asyncio.wait(neu._aufgaben, timeout=20)
+    nachher = neu.dienste["probe.backend"].stand.gruppe
+    assert neu.dienste["probe.backend"].zustand == Zustand.LAEUFT
+    assert (await neu.app_anhalten("probe")).erfolg
+    return vorher, nachher
+
+
+@pytest.mark.parametrize("system, heimnetz, frisch", [("darwin", "true", True), ("darwin", "false", False), ("linux", "true", False)])
+async def test_teil_mit_heimnetz_startet_nach_neustart_frisch(tmp_path: Path, system: str, heimnetz: str, frisch: bool):
+    """HELF-701: der verwaiste Kern des Assistenten galt als bereit, hielt aber jeden Dienst im Haus für nicht erreichbar."""
+    port = freier_port()
+    app = (f'name = "Probe"\n[[teile]]\nkennung = "backend"\nname = "Backend"\nordner = "{tmp_path}"\nstartzeit_s = 15\nanhaltezeit_s = 5\n'
+           f'befehl = {server(port)}\nport = {port}\nheimnetz = {heimnetz}\n')
+    vorher, nachher = await _nach_neustart(stellwerk(tmp_path, {"probe": app}), system)
+    assert vorher and nachher and (vorher != nachher) is frisch
+
+
+def test_heimnetz_nur_fuer_native_teile(tmp_path: Path):
+    teil = f'[[teile]]\nkennung = "a"\nname = "A"\nart = "docker"\ncontainer = "a"\nport = 1\nordner = "{tmp_path}"\nheimnetz = true\n'
+    assert "heimnetz gilt nur" in _fehler(tmp_path, f'name = "X"\n{teil}')
 
 
 async def test_prozesse_je_teil(tmp_path: Path):

@@ -107,6 +107,7 @@ Je Teil:
 | `pfad` | übliche Systempfade | Suchpfad für Programme |
 | `neustart` | ja | nach einem Absturz neu starten, solange der Teil laufen soll |
 | `aktiv_ab_prozent` | 5 | ab dieser Prozessorlast (Prozent eines Kerns) gilt er als arbeitend |
+| `heimnetz` | nein | nativ: der Teil greift selbst auf Adressen im Heimnetz zu. Unter macOS startet er nach einem Neustart des Stellwerks frisch: ein verwaister Prozess verliert dort die Freigabe "Lokales Netzwerk" und erreicht kein anderes Gerät mehr, obwohl er weiter als bereit gilt |
 | `daten` | leer | Ordner oder Dateien, deren Größe als Platte des Teils zählt, etwa `["~/Fundus/vektorspeicher/daten"]`; `~` und `$VAR` werden aufgelöst, ein relativer Pfad gilt ab `ordner`. Bei Docker-Teilen zählen die benannten Volumes ihres Dienstes von selbst, `daten` nur für Ordner, die sie einbinden |
 
 ### Platte (`daten`)
