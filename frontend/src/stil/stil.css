@@ -59,17 +59,9 @@
   --sw-ruhig: 320ms;
 }
 
-/* Schriftstufen: eine Einstellung, je Gerät gemerkt. Groß ist die Vorgabe (die Werte oben), zwei Stufen darüber zum
-   Vergrößern, Mittel und Klein verkleinern auf Wunsch des Nutzers (16.10.2026: "das was jetzt normal ist, sollte das größte sein").
+/* Schriftstufen: eine Einstellung, je Gerät gemerkt. Groß ist die Vorgabe (die Werte oben), Mittel und Klein
+   verkleinern auf Wunsch des Nutzers (16.10.2026: "das was jetzt normal ist, sollte das größte sein").
    Klein unterschreitet für Etiketten die sonstige Untergrenze von 14 px bewusst. */
-:root[data-schrift="groesser"] {
-  --sw-gr-seite: 36px; --sw-gr-titel: 25px; --sw-gr-text: 20px; --sw-gr-klein: 18px; --sw-gr-marke: 16px; --sw-gr-kennzahl: 34px;
-  --sw-seite-breite: 280px;
-}
-:root[data-schrift="riesig"] {
-  --sw-gr-seite: 40px; --sw-gr-titel: 28px; --sw-gr-text: 23px; --sw-gr-klein: 21px; --sw-gr-marke: 18px; --sw-gr-kennzahl: 38px;
-  --sw-seite-breite: 300px;
-}
 :root[data-schrift="mittel"] {
   --sw-gr-seite: 30px; --sw-gr-titel: 21px; --sw-gr-text: 17px; --sw-gr-klein: 15px; --sw-gr-marke: 14px; --sw-gr-kennzahl: 27px;
   --sw-seite-breite: 248px;

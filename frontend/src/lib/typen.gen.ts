@@ -20,15 +20,9 @@ export type Soll = 'laeuft' | 'aus';
  * via the `definition` "Zustand".
  */
 export type Zustand = 'aus' | 'startet' | 'laeuft' | 'stoppt' | 'gestoert';
-/**
- * This interface was referenced by `Stellwerk`'s JSON-Schema
- * via the `definition` "TeilArt".
- */
-export type TeilArt = 'stellwerk' | 'container' | 'systemd' | 'launchd' | 'zeitplan' | 'starter' | 'programm';
 
 export interface Stellwerk {
   Stand?: Stand;
-  HausStand?: HausStand;
   Fassung?: Fassung;
   Ergebnis?: Ergebnis;
   Protokollauszug?: Protokollauszug;
@@ -252,76 +246,6 @@ export interface DockerAnsicht {
 export interface Ladefehler {
   datei: string;
   meldung: string;
-}
-/**
- * This interface was referenced by `Stellwerk`'s JSON-Schema
- * via the `definition` "HausStand".
- */
-export interface HausStand {
-  geraete: GeraetAnsicht[];
-  bereiche: Bereich[];
-  apps: HausAppAnsicht[];
-  fehler: string;
-}
-/**
- * This interface was referenced by `Stellwerk`'s JSON-Schema
- * via the `definition` "GeraetAnsicht".
- */
-export interface GeraetAnsicht {
-  kennung: string;
-  name: string;
-  eigen: boolean;
-  erreichbar: boolean | null;
-  geprueft: number | null;
-  meldung: string;
-  kerne: number | null;
-  last: number | null;
-  cpu: number | null;
-  ram_gb: number | null;
-  ram_belegt_gb: number | null;
-  platte_gb: number | null;
-  platte_belegt_gb: number | null;
-}
-/**
- * This interface was referenced by `Stellwerk`'s JSON-Schema
- * via the `definition` "Bereich".
- */
-export interface Bereich {
-  kennung: string;
-  name: string;
-  symbol: string;
-}
-/**
- * This interface was referenced by `Stellwerk`'s JSON-Schema
- * via the `definition` "HausAppAnsicht".
- */
-export interface HausAppAnsicht {
-  kennung: string;
-  name: string;
-  bereich: string;
-  teile: HausTeil[];
-  braucht: string[];
-  gebraucht_von: string[];
-  schaltbar: boolean;
-  webapp: string | null;
-}
-/**
- * This interface was referenced by `Stellwerk`'s JSON-Schema
- * via the `definition` "HausTeil".
- */
-export interface HausTeil {
-  kennung: string;
-  name: string;
-  voll: string;
-  geraet: string;
-  art: TeilArt;
-  an: boolean | null;
-  gestoert: boolean;
-  schaltbar: boolean;
-  autostart: boolean;
-  mb: number | null;
-  cpu: number | null;
-  seit: number | null;
 }
 /**
  * Fassung des laufenden Programms; die Oberfläche vergleicht sie mit ihrer eingebauten und lädt bei Abweichung neu.

@@ -23,8 +23,6 @@ from pydantic import BaseModel
 
 from . import __version__
 from .betrieb import AppZustand, Schaltung, Verwalter
-from .haus.ordnen import HausAppAnsicht, HausStand
-from .haus.steuern import Steuerung
 from .konfig import DOCKER, App, Art, Einstellungen, Nutzung, Ordner, Teil
 from .nutzt import Erreichbarkeiten
 from .platte import Belegung, Plattenpuffer
@@ -148,7 +146,6 @@ class Laufzeit:
         self.erreichbarkeiten = Erreichbarkeiten(self.verwalter.einstellungen.nutzt)
         e = self.verwalter.einstellungen
         self.platte = Plattenpuffer(e.platte, e.docker.pfad)
-        self.haus = Steuerung(self.verwalter)
         self.aufgaben: list[asyncio.Task] = []
 
     def nutzungen(self) -> list[Nutzung]:
@@ -167,8 +164,7 @@ class Laufzeit:
     async def starten(self) -> None:
         self.aufgaben = [asyncio.create_task(self.verwalter.schleife(), name="apps"),
                          asyncio.create_task(self.erreichbarkeiten.schleife(self.nutzungen, self.takt_s), name="nutzt"),
-                         asyncio.create_task(self.platte.schleife(self.alle_teile, self.docker_laeuft, self.takt_s), name="platte"),
-                         asyncio.create_task(self.haus.erheber.schleife(), name="haus")]
+                         asyncio.create_task(self.platte.schleife(self.alle_teile, self.docker_laeuft, self.takt_s), name="platte")]
 
     async def beenden(self) -> None:
         for t in self.aufgaben:
@@ -261,30 +257,6 @@ def erstellen(ordner: Ordner) -> FastAPI:
     @app.get("/api/apps/{kennung}/teile/{teil_kennung}/protokoll")
     async def teilprotokoll(kennung: str, teil_kennung: str, zeilen: int = 200) -> Protokollauszug:
         return await auszug(teil(webapp(kennung), teil_kennung).protokolldatei(), zeilen)
-
-    # ── Alle Geräte ──────────────────────────────────────────────────────
-    def hausapp(kennung: str) -> HausAppAnsicht:
-        a = lz.haus.app(kennung)
-        if a is None:
-            raise HTTPException(404, "Diese App gibt es nicht.")
-        return a
-
-    @app.get("/api/haus")
-    async def haus() -> HausStand:
-        lz.haus.erheber.zusehen()
-        return lz.haus.stand()
-
-    @app.post("/api/haus/{kennung}/{schaltung}")
-    async def haus_schalten(kennung: str, schaltung: Schaltung) -> Ergebnis:
-        """Eine App auf allen Geräten, auf denen sie läuft."""
-        return await lz.haus.app_schalten(hausapp(kennung), schaltung)
-
-    @app.post("/api/haus/{kennung}/teile/{teil_kennung:path}/{schaltung}")
-    async def hausteil_schalten(kennung: str, teil_kennung: str, schaltung: Schaltung) -> Ergebnis:
-        t = next((t for t in hausapp(kennung).teile if t.kennung == teil_kennung), None)
-        if t is None:
-            raise HTTPException(404, "Diesen Teil gibt es nicht.")
-        return await lz.haus.teil_schalten(t, schaltung)
 
     @app.post("/api/docker/starten")
     async def docker_starten() -> Ergebnis:
