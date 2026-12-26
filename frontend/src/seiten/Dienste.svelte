@@ -62,7 +62,7 @@
   .app { display: grid; grid-template-columns: minmax(0, 1fr) 30px; gap: 8px; align-items: center; padding: 3px 4px 3px 0; border-radius: 3px; min-height: 36px; }
   .app:hover { background: var(--sw-karte); }
   .app.an { background: var(--sw-karte-3); }
-  .ziel { display: grid; grid-template-columns: 12px minmax(0, 1fr) 5.2em 4.9em; gap: 8px; align-items: center; text-align: left; padding: 4px 0 4px 8px; min-width: 0; }
+  .ziel { display: grid; grid-template-columns: 12px minmax(0, 1fr) 3.9em 3.9em; gap: 8px; align-items: center; text-align: left; padding: 4px 0 4px 8px; min-width: 0; }
   .ort { color: var(--sw-text-3); font-size: 0.88em; }
   @media (max-width: 860px) {
     .masse { columns: auto 21em; column-gap: 8px; }
