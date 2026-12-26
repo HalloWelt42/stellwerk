@@ -10,7 +10,7 @@ sicherung:
   - "kein eigenes Werkzeug (Stand 24.10.2026); `~/Stellwerk/apps` und `~/Stellwerk/haus.toml` gehören zur Sicherung des Macs (siehe Grundlage Mac). Die Einträge der Webapps liegen als `stellwerk.toml` in ihren Repos und lassen sich von dort neu kopieren"
 schluessel_orte: []
 einrichten: einrichten.sh
-stand: 000c4e9
+stand: 50faa2a
 ---
 
 # Stellwerk
@@ -90,6 +90,9 @@ alle Teile auf "läuft".
 `~/Stellwerk/haus.toml` aus der Sicherung zurücklegen (Modus 600) oder mit `beispiele/haus.toml` neu anfangen; Felder im
 README unter "Alle Geräte". Jedes Gerät braucht einen SSH-Zugang mit Schlüssel vom Mac aus; auf den Pis muss
 `sudo -n systemctl` ohne Passwort gehen, sonst lassen sich systemd-Dienste nur ansehen.
+
+Das NAS fragt das Stellwerk als `alpha` mit dem Schlüssel des Macs ab; seine Speicherpools stehen dort unter `platten`.
+`sudo` verlangt am NAS ein Passwort: Container lassen sich schalten, die Dienste des NAS-Systems nur ansehen.
 
 Probe: im Kopf der Oberfläche steht bei jedem eingeschalteten Gerät eine Zahl statt "aus".
 

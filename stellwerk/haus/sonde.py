@@ -189,9 +189,11 @@ def takte():
     return sum(w) - w[2], sum(w)
 
 
-def geraet():
-    platte = shutil.disk_usage("/System/Volumes/Data" if MAC and os.path.isdir("/System/Volumes/Data") else "/")
-    g = {"kerne": os.cpu_count() or 1, "last": round(os.getloadavg()[0], 2), "platte_gb": platte.total / 1e9, "platte_belegt_gb": platte.used / 1e9}
+def geraet(platten):
+    orte = [p for p in platten if os.path.isdir(p)] or ["/System/Volumes/Data" if MAC and os.path.isdir("/System/Volumes/Data") else "/"]
+    platte = [shutil.disk_usage(p) for p in orte]
+    g = {"kerne": os.cpu_count() or 1, "last": round(os.getloadavg()[0], 2), "platte_gb": sum(p.total for p in platte) / 1e9,
+         "platte_belegt_gb": sum(p.used for p in platte) / 1e9}
     if MAC:
         text = rufe("vm_stat")
         seite = int((re.search(r"page size of (\d+)", text) or [0, 16384])[1])
@@ -204,10 +206,11 @@ def geraet():
     return dict({k: round(v, 2) for k, v in g.items()}, takte=takte())
 
 
-def messen(muster, vergeben):
+def messen(muster, vergeben, platten=()):
     """`muster`: Kennung zu regulärem Ausdruck, für Programme ohne Startdienst (etwa eine App mit Fenster).
-    `vergeben`: Prozesse, die das Stellwerk schon als eigene Teile zählt."""
-    d = {"geraet": geraet(), "zeit": datetime.now().timestamp(), "container": [], "dienste": [], "cron": cron(), "programme": {}}
+    `vergeben`: Prozesse, die das Stellwerk schon als eigene Teile zählt.
+    `platten`: Einhängepunkte, deren Platz zählt; ohne Angabe die Systemplatte."""
+    d = {"geraet": geraet(platten), "zeit": datetime.now().timestamp(), "container": [], "dienste": [], "cron": cron(), "programme": {}}
     tabelle = prozesse()
     eigene = {os.getpid(), os.getppid()}
     for k, m in muster.items():
@@ -223,4 +226,4 @@ def messen(muster, vergeben):
 
 if __name__ == "__main__":
     auftrag = json.loads(globals().get("AUFTRAG", "{}"))
-    json.dump(messen(auftrag.get("muster", {}), auftrag.get("vergeben", [])), sys.stdout)
+    json.dump(messen(auftrag.get("muster", {}), auftrag.get("vergeben", []), auftrag.get("platten", [])), sys.stdout)

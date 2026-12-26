@@ -83,6 +83,7 @@ sofort; ist die Datei fehlerhaft, bleibt die letzte gültige in Kraft und die Ob
 | | `takt_s`, `ruhetakt_s` | Abstand der Abfragen, solange jemand zusieht (15) und sonst (300) |
 | | `netz_befehl` | gibt die Namen im Heimnetz als JSON aus (`apps` mit `kennung`, `hauptname`, `adresse`); daraus werden Abhängigkeiten |
 | `[[geraete]]` | `kennung`, `name`, `ziel` | `ziel` ist `benutzer@rechner`; genau ein Gerät hat keins, dieser Rechner |
+| | `platten` | Einhängepunkte, deren Platz zusammen zählt, etwa die Speicherpools eines NAS; ohne Angabe die Systemplatte |
 | `[[bereiche]]` | `kennung`, `name`, `symbol` | Symbol aus Font Awesome, etwa `fa-film` |
 | `[[apps]]` | `kennung`, `name`, `bereich` | eine App über alle Geräte |
 | | `projekte` | ihre Compose-Projekte, ohne Angabe die Kennung |

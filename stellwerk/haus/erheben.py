@@ -118,7 +118,7 @@ class Erheber:
 
     async def fragen(self, g: Geraet) -> Antwort:
         muster = {f"{a.kennung}/{p.name}": p.muster for a in self.haus.apps for p in a.programme if p.geraet == g.kennung}
-        auftrag = json.dumps({"muster": muster, "vergeben": self.vergeben() if g.ziel is None else []})
+        auftrag = json.dumps({"muster": muster, "vergeben": self.vergeben() if g.ziel is None else [], "platten": g.platten})
         python = f"'{sys.executable}' -" if g.ziel is None else "python3 -"
         code, aus, fehler = await self._rufen(g, python, f"AUFTRAG = {auftrag!r}\n" + SONDE.read_text(encoding="utf-8"), ABFRAGE_S)
         alt = self.antworten.get(g.kennung, Antwort())

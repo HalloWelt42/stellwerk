@@ -24,6 +24,7 @@ class Geraet(Streng):
     kennung: str = Field(pattern=KENNUNG)
     name: str
     ziel: str | None = Field(default=None, pattern=r"^[A-Za-z0-9._-]+@[A-Za-z0-9.:-]+$", description="SSH-Ziel benutzer@rechner; ohne: dieser Rechner")
+    platten: list[str] = Field(default=[], description="Einhängepunkte, deren Platz zusammen zählt, etwa die Speicherpools eines NAS; ohne: die Systemplatte")
 
 
 class Bereich(Streng):

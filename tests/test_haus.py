@@ -174,3 +174,10 @@ def test_schnittstelle_schaltet_nur_bekanntes(tmp_path: Path, monkeypatch: pytes
         r = c.post("/api/haus/wolke/starten", headers=SCHREIBEN).json()
         assert not r["erfolg"] and "kaputt" in r["meldung"]
         assert not c.post("/api/haus/system/anhalten", headers=SCHREIBEN).json()["erfolg"]
+
+
+def test_platten_zaehlen_zusammen(tmp_path):
+    system, doppelt = sonde.geraet([]), sonde.geraet([str(tmp_path), str(tmp_path)])
+    einzeln = sonde.geraet([str(tmp_path)])
+    assert doppelt["platte_gb"] == pytest.approx(2 * einzeln["platte_gb"], rel=0.01)
+    assert sonde.geraet(["/gibt/es/nicht"])["platte_gb"] == system["platte_gb"]
