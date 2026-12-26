@@ -4,12 +4,13 @@ geraet: [mac]
 abhaengigkeiten: [maschinenraum]
 daten:
   - "Mac: `~/Stellwerk` mit `apps/` (eine Datei je Webapp mit ihren Teilen), `einstellungen.toml`, `zustand.json` (Sollzustand), `protokolle/` (je Teil ein Protokoll)"
+  - "Mac: `~/Stellwerk/haus.toml`: Geräte, Bereiche und welcher Dienst zu welcher App gehört"
   - "Mac: `~/Maschinenraum/betrieb/stellwerk.toml`, der Eintrag des Stellwerks im Maschinenraum (von der Installation geschrieben)"
 sicherung:
-  - "kein eigenes Werkzeug (Stand 24.10.2026); `~/Stellwerk/apps` gehört zur Sicherung des Macs (siehe Grundlage Mac). Die Einträge der Webapps liegen als `stellwerk.toml` in ihren Repos und lassen sich von dort neu kopieren"
+  - "kein eigenes Werkzeug (Stand 24.10.2026); `~/Stellwerk/apps` und `~/Stellwerk/haus.toml` gehören zur Sicherung des Macs (siehe Grundlage Mac). Die Einträge der Webapps liegen als `stellwerk.toml` in ihren Repos und lassen sich von dort neu kopieren"
 schluessel_orte: []
 einrichten: einrichten.sh
-stand: adaf111
+stand: 000c4e9
 ---
 
 # Stellwerk
@@ -22,11 +23,15 @@ Oberfläche); das Stellwerk startet sie in der Reihenfolge ihrer Abhängigkeiten
 nach einem Absturz begrenzt neu und schreibt je Teil ein Protokoll. Docker Desktop startet es bei Bedarf; angehalten
 wird Docker nur von Hand und nur, wenn kein Docker-Teil mehr läuft.
 
-Die Oberfläche zeigt die Webapps als Liste oder als Karten (Wahl je Gerät), jede mit ihrem kurzen Zweck neben dem
-Namen, je Teil das Programm (etwa "Vektorspeicher · qdrant", bei Docker das Abbild) und die drei Werte Kerne, RAM und
-Platte. Ein Klick führt zur Detailansicht `/apps/<kennung>`: alle Teile mit Zustand, Art, Port, Ordner, Kernen, RAM,
-eingeblendeten Dateien (Datenbankdateien im Arbeitsspeicher, die macOS bei Bedarf freigibt), Platte und Laufzeit, Starten und Anhalten der ganzen App oder einzelner Teile, Protokollauszug je Teil, dazu die Abhängigkeiten,
-innen als Startreihenfolge und außen, was die App nutzt (Leitstelle, Kellerwolke, Fundus) und ob es gerade erreichbar ist.
+Dazu zeigt es alle Geräte im Haus: Es fragt Pis und Macs per SSH, was auf ihnen läuft (Container, systemd, launchd,
+Zeitpläne, Programme), und ordnet es nach `~/Stellwerk/haus.toml` in Bereiche und Apps. Vier Ansichten: "Dienste" (alles
+nach Bereichen), "Abhängigkeiten" (wer braucht wen, als Bild), "Geräte" (CPU, RAM, Platte und die größten Apps) und
+"Hintergrund" (was läuft, ohne dass das Stellwerk es gestartet hat). Rechts steht die gewählte App mit Start, Stopp und
+Neustart, auch je Teil. Stopp und Neustart lösen erst nach einer Sekunde Halten aus. Ein gelber Punkt heißt: Ein Teil, der
+laufen müsste, läuft nicht.
+
+"Protokoll & Details" führt bei den Webapps des Stellwerks zu `/apps/<kennung>`: alle Teile mit Port, Ordner, RAM,
+eingeblendeten Dateien, Platte und Laufzeit, Protokollauszug, Startreihenfolge und äußere Abhängigkeiten.
 
 Am Mac laufen darüber unter anderem der Vektorspeicher von [[Fundus]] und die Datenbank und der Browser von
 [[Zusage]]. KI-Dienste gehören nicht hierher, sie laufen im [[Maschinenraum]]; Webapps nutzen KI nur über die
@@ -77,17 +82,29 @@ Was die App außerhalb ihrer Teile braucht, steht je Eintrag unter `nutzt` mit `
 10 Minuten im Hintergrund (`[platte]` in `einstellungen.toml`) und zeigt sie als Platte. Docker-Teile brauchen das nur
 für eingebundene Ordner, ihre Volumes zählen von selbst.
 
-Probe: die Oberfläche zeigt unter Webapps jede eingetragene App mit ihren Teilen; ein Start über die Oberfläche bringt
+Probe: die Oberfläche zeigt unter Dienste jede eingetragene App mit ihren Teilen; ein Start über die Oberfläche bringt
 alle Teile auf "läuft".
+
+### 3. Geräte eintragen
+
+`~/Stellwerk/haus.toml` aus der Sicherung zurücklegen (Modus 600) oder mit `beispiele/haus.toml` neu anfangen; Felder im
+README unter "Alle Geräte". Jedes Gerät braucht einen SSH-Zugang mit Schlüssel vom Mac aus; auf den Pis muss
+`sudo -n systemctl` ohne Passwort gehen, sonst lassen sich systemd-Dienste nur ansehen.
+
+Probe: im Kopf der Oberfläche steht bei jedem eingeschalteten Gerät eine Zahl statt "aus".
 
 ## Sicherung und Rückspielen
 
 Ein eigenes Sicherungswerkzeug gibt es nicht (Stand 24.10.2026), das Werkzeug Sicherungen holt nichts vom Stellwerk.
-Wichtig ist `~/Stellwerk/apps`; es gehört zur Sicherung des Macs (siehe [[Grundlage Mac]]). Die meisten Einträge lassen
+Wichtig sind `~/Stellwerk/apps` und `~/Stellwerk/haus.toml`; sie gehören zur Sicherung des Macs (siehe [[Grundlage Mac]]). Die meisten Einträge lassen
 sich aus den Repos der Apps neu kopieren. Zurückspielen: Ordner an seinen Ort legen (Modus 700), dann Schritt 1.
 
 ## Wenn etwas klemmt
 
+- Ein Gerät steht auf "aus", obwohl es läuft: Der Grund steht beim Darüberfahren. Meist fehlt der SSH-Schlüssel, oder macOS
+  hat dem Stellwerk den Zugriff auf das lokale Netzwerk entzogen (Systemeinstellungen, Datenschutz).
+- Etwas steht unter "Nicht zugeordnet": in `~/Stellwerk/haus.toml` bei der passenden App unter `dienste` oder `projekte`
+  eintragen. Die Änderung gilt sofort.
 - Ein Teil startet nicht: in der Detailansicht der Webapp das Protokoll des Teils ansehen
   (`~/Stellwerk/protokolle/<app>.<teil>.log`); dort lässt er sich auch einzeln starten.
 - Eine äußere Abhängigkeit ist "nicht erreichbar": sie läuft woanders (Pi, Maschinenraum) und wird dort gestartet, nie

@@ -5,9 +5,12 @@ braucht. Je Webapp eine Datei mit ihren Teilen, nativ als eigener Prozess oder a
 startet die ganze Webapp in der Reihenfolge ihrer Abhängigkeiten und hält sie in umgekehrter Folge wieder an. Statt dass
 Projekte irgendwo im Hintergrund laufen, steht hier, was läuft, welches Programm das ist, was es belegt und was es ausgibt.
 
-- **Oberfläche im Browser** unter `http://127.0.0.1:8550/`, nur auf diesem Rechner erreichbar. Die Webapps als
-  ausführliche Liste oder als Karten zum Überblick (Wahl je Gerät); ein Klick führt zur Detailansicht
-  `/apps/<kennung>` mit allen Teilen, Starten und Anhalten je Teil, Protokollen und den Abhängigkeiten der Webapp.
+- **Alle Geräte auf einen Blick:** Das Stellwerk fragt die eigenen Rechner per SSH, was auf ihnen läuft (Container,
+  systemd, launchd, Zeitpläne, Programme), und ordnet es nach Bereichen und Apps. Vier Ansichten: Dienste,
+  Abhängigkeiten (wer braucht wen, als Bild), Geräte mit Auslastung und Hintergrund (was von selbst startet).
+- **Schalten überall gleich:** Start mit einem Klick, Stopp und Neustart durch eine Sekunde Halten, je App oder je Teil.
+- **Oberfläche im Browser** unter `http://127.0.0.1:8550/`, nur auf diesem Rechner erreichbar. Zu jeder Webapp des
+  Stellwerks gibt es die Detailansicht `/apps/<kennung>` mit Protokollen und Startreihenfolge.
 - **Was läuft und was es belegt:** je Teil das Programm (etwa "Vektorspeicher · qdrant", bei Docker das Abbild),
   Prozessorlast in Kernen, RAM (fest belegter Arbeitsspeicher), in der Detailansicht dazu die eingeblendeten Dateien
   (Datenbankdateien im Arbeitsspeicher, die macOS bei Bedarf freigibt) und die Platte (Datenorte aus der App-Datei,
@@ -57,6 +60,7 @@ und seinem Menüleistensymbol starten, anhalten und öffnen.
 | Pfad | Inhalt |
 |---|---|
 | `einstellungen.toml` | Port der Oberfläche, Messtakt, Neustartregeln, Docker, Prüfung äußerer Abhängigkeiten |
+| `haus.toml` | Geräte, Bereiche und welcher Dienst zu welcher App gehört, siehe "Alle Geräte" |
 | `apps/<kennung>.toml` | je Webapp eine Datei mit ihren Teilen; der Dateiname ist die Kennung |
 | `protokolle/stellwerk.log` | Ausgabe des Stellwerks |
 | `protokolle/<webapp>.<teil>.log` | Ausgabe eines Teils; `docker.log` die der Docker-Befehle |
@@ -68,6 +72,32 @@ Neue oder geänderte App-Dateien liest das Stellwerk im nächsten Takt. Stand oh
 ~/Stellwerk/.venv/bin/stellwerk --liste
 ```
 
+## Alle Geräte
+
+`haus.toml` nennt die Geräte und ordnet, was auf ihnen läuft. Beispiel: [beispiele/haus.toml](beispiele/haus.toml). Ohne
+die Datei zeigt das Stellwerk nur diesen Rechner. Was keine App nennt, steht unter "Nicht zugeordnet". Änderungen gelten
+sofort; ist die Datei fehlerhaft, bleibt die letzte gültige in Kraft und die Oberfläche nennt den Fehler.
+
+| Abschnitt | Feld | Bedeutung |
+|---|---|---|
+| | `takt_s`, `ruhetakt_s` | Abstand der Abfragen, solange jemand zusieht (15) und sonst (300) |
+| | `netz_befehl` | gibt die Namen im Heimnetz als JSON aus (`apps` mit `kennung`, `hauptname`, `adresse`); daraus werden Abhängigkeiten |
+| `[[geraete]]` | `kennung`, `name`, `ziel` | `ziel` ist `benutzer@rechner`; genau ein Gerät hat keins, dieser Rechner |
+| `[[bereiche]]` | `kennung`, `name`, `symbol` | Symbol aus Font Awesome, etwa `fa-film` |
+| `[[apps]]` | `kennung`, `name`, `bereich` | eine App über alle Geräte |
+| | `projekte` | ihre Compose-Projekte, ohne Angabe die Kennung |
+| | `dienste` | systemd- und launchd-Namen oder Befehle aus cron, `*` als Platzhalter, `pi:name` nur auf diesem Gerät |
+| | `stellwerk` | ihre Webapps im Stellwerk, ohne Angabe die Kennung |
+| | `adressen`, `netz` | weitere Adressen und Kennungen in der Namensliste, unter denen andere sie rufen |
+| | `braucht` | Abhängigkeiten, die sich nicht aus Adressen ergeben |
+| | `schaltbar`, `einzeln` | `schaltbar = false`: nur ansehen; `einzeln = true`: nur je Teil schalten |
+| `[[apps.programme]]` | `name`, `geraet`, `muster` | Programm ohne Startdienst, erkannt an seiner Befehlszeile; nur ansehen |
+
+Jedes Gerät braucht einen SSH-Zugang mit Schlüssel und Python ab 3.9. Installiert wird dort nichts: Das Stellwerk schickt
+sein Leseprogramm mit und bekommt JSON zurück. Aus den Umgebungen der Container verlassen nur Zieladressen das Gerät,
+nie Werte. Geschaltet wird mit `docker start|stop|restart`, `sudo -n systemctl` und `launchctl`. Stopp heißt aus, auch nach
+einem Neustart des Geräts (Container mit der Neustartregel `unless-stopped`).
+
 ## App-Datei
 
 Beispiel: [beispiele/notizbuch.toml](beispiele/notizbuch.toml). Unbekannte Felder sind ein Fehler; die Datei wird
@@ -76,7 +106,7 @@ dann mit einer lesbaren Meldung übergangen. Eine Datei mit `faehigkeiten` gehö
 | Feld | Vorgabe | Bedeutung |
 |---|---|---|
 | `name` | Pflicht | Anzeigename der Webapp |
-| `zweck` | Pflicht für neue Einträge | wofür die Webapp da ist, ein Begriff oder wenige Wörter, höchstens 40 Zeichen (etwa "Wissensspeicher", "Bewerbungen", "Textprüfung"); steht in Liste, Karte und Detailansicht neben dem Namen. Fehlt er in einer älteren Datei, läuft die Webapp trotzdem und die Oberfläche zeigt "Zweck fehlt: in der App-Datei eintragen" |
+| `zweck` | Pflicht für neue Einträge | wofür die Webapp da ist, ein Begriff oder wenige Wörter, höchstens 40 Zeichen (etwa "Wissensspeicher", "Bewerbungen", "Textprüfung"); steht in der Detailansicht neben dem Namen. Fehlt er in einer älteren Datei, läuft die Webapp trotzdem und die Oberfläche zeigt "Zweck fehlt: in der App-Datei eintragen" |
 | `beschreibung` | leer | längere Erklärung in ganzen Sätzen, nur in der Detailansicht |
 | `oberflaeche` | keine | Adresse der Webapp im Browser; Karte und Menüleiste des Maschinenraums bekommen einen Knopf zum Öffnen |
 | `[[teile]]` | mindestens einer | die Teile der Webapp, siehe unten |
@@ -127,7 +157,7 @@ entstünde ein zweites Compose-Projekt mit leerem Datenbestand.
 
 Was die Webapp außerhalb ihrer Teile braucht: die Leitstelle für KI-Aufträge, die Kellerwolke für die Anmeldung, Fundus
 auf dem Pi, Dienste des Maschinenraums. Das Stellwerk startet nichts davon; es prüft im Hintergrund, ob es erreichbar ist,
-und zeigt das in Karte und Detailansicht. Geprüft wird gepuffert, nie beim Seitenaufruf: jedes Ziel höchstens alle
+und zeigt das in der Detailansicht. Geprüft wird gepuffert, nie beim Seitenaufruf: jedes Ziel höchstens alle
 `nutzt.abstand_s` Sekunden mit der Frist `nutzt.frist_s` (Einstellungen); nutzen mehrere Webapps dasselbe Ziel, wird
 es nur einmal geprüft.
 
@@ -186,6 +216,9 @@ aber nicht doppelt.
 | Aufruf | Wirkung |
 |---|---|
 | `GET /api/stand` | alle Webapps mit Zweck, Teilen (in Startreihenfolge unter `folge`) und äußeren Abhängigkeiten samt letzter Prüfung, Docker, fehlerhafte Dateien |
+| `GET /api/haus` | alle Geräte, Bereiche und Apps mit Teilen, Auslastung und Abhängigkeiten |
+| `POST /api/haus/<app>/starten`, `/anhalten`, `/neustarten` | eine App auf allen ihren Geräten schalten, in der Reihenfolge ihrer Abhängigkeiten |
+| `POST /api/haus/<app>/teile/<teil>/starten`, `/anhalten`, `/neustarten` | einen Teil schalten; `<teil>` ist die Kennung aus `GET /api/haus` |
 | `GET /api/version` | Fassung des laufenden Programms; weicht sie von der eingebauten ab, lädt die Oberfläche von selbst neu |
 | `POST /api/apps/<kennung>/starten`, `/anhalten`, `/neustarten` | ganze Webapp schalten; Antwort mit Erfolg und Meldung |
 | `POST /api/apps/<kennung>/teile/<teil>/starten`, `/anhalten`, `/neustarten` | einen Teil schalten: Starten bringt erst, was er braucht (auch Docker), Anhalten trifft nur ihn |

@@ -2,13 +2,14 @@
   // Detailansicht einer Webapp unter /apps/<kennung>: Name mit Zweck und Beschreibung, alle Teile mit Zustand, Art,
   // Programm, Port, Ordner, Kerne, RAM, eingeblendeten Dateien, Platte (je mit Erklärung beim Darüberfahren), Laufzeit und Meldung, Starten und Anhalten der ganzen App und einzelner Teile, Protokollauszug
   // je Teil. Rechts die Abhängigkeiten: intern als Startreihenfolge (Teile, braucht, Docker-Laufzeit), außen was die
-  // Webapp nutzt und ob es gerade erreichbar ist. Bestätigungen stehen in der Leiste unter dem Kopf, nie im Browser-Dialog.
+  // Webapp nutzt und ob es gerade erreichbar ist. Stopp und Neustart lösen erst nach einer Sekunde Halten aus.
   import type { Schaltung } from '../lib/api';
   import { dauer, gb, kerne, uhrzeit, vor } from '../lib/format';
   import { SCHALTWORT, schalten } from '../lib/schalten.svelte';
   import type { AppAnsicht, Stand, TeilAnsicht } from '../lib/typen.gen';
   import { weg } from '../lib/weg.svelte';
   import { APPZUSTAND, ART, MASS, ZUSTAND, erreichbarkeit, istAn } from '../lib/wort';
+  import Halten from '../teile/Halten.svelte';
   import Protokoll from '../teile/Protokoll.svelte';
   import TeilName from '../teile/TeilName.svelte';
   import Zweck from '../teile/Zweck.svelte';
@@ -16,7 +17,6 @@
   let { stand: s, kennung }: { stand: Stand; kennung: string } = $props();
 
   const a = $derived<AppAnsicht | undefined>(s.apps.find((x) => x.kennung === kennung));
-  let frage = $state<{ art: Schaltung; teil: TeilAnsicht | null } | null>(null);
 
   const nachKennung = $derived(new Map((a?.teile ?? []).map((t) => [t.kennung, t])));
   const folge = $derived((a?.folge ?? []).map((k) => nachKennung.get(k)).filter((t): t is TeilAnsicht => !!t));
@@ -35,27 +35,13 @@
     return (a?.teile ?? []).filter((x) => x.braucht.includes(t.kennung) && istAn(x.zustand)).map((x) => x.name);
   }
 
-  const fragesatz = $derived.by(() => {
-    if (!frage || !a) return '';
-    const { art, teil } = frage;
-    if (!teil) return art === 'anhalten' ? `${a.name} anhalten? Alle Teile werden in umgekehrter Folge beendet; wer die Webapp nutzt, verliert die Verbindung.`
-      : `${a.name} neu starten? Alle Teile werden beendet und wieder gestartet.`;
-    const weiter = nutzer(teil);
-    const folgen = weiter.length ? ` ${weiter.join(', ')} ${weiter.length === 1 ? 'braucht ihn und läuft' : 'brauchen ihn und laufen'} weiter.` : '';
-    return art === 'anhalten' ? `${teil.name} anhalten? Nur dieser Teil wird beendet.${folgen}` : `${teil.name} neu starten? Er ist dabei kurz nicht erreichbar.${folgen}`;
-  });
-
-  async function tun(art: Schaltung, teil: TeilAnsicht | null) {
-    frage = null;
-    if (!a) return;
-    await (teil ? schalten.tun(`${a.name} ${teil.name}`, art, a.kennung, teil.kennung) : schalten.tun(a.name, art, a.kennung));
+  /** Folge eines Stopps, steht an der Taste */
+  function folgen(t: TeilAnsicht): string {
+    const weiter = nutzer(t);
+    return weiter.length ? `, betrifft ${weiter.join(', ')}` : '';
   }
 
-  /** Starten sofort; Anhalten und Neustarten erst nach Bestätigung in der Leiste */
-  function bitte(art: Schaltung, teil: TeilAnsicht | null = null) {
-    if (art === 'starten') void tun(art, teil);
-    else frage = { art, teil };
-  }
+  const tun = (art: Schaltung, t?: TeilAnsicht) => a && void schalten.tun(t ? `${a.name} ${t.name}` : a.name, art, a.kennung, t?.kennung);
 
   const appArbeitet = $derived(a ? schalten.was(a.kennung) : undefined);
 </script>
@@ -64,13 +50,13 @@
   <div class="seiteninhalt">
     <div class="verbinden"><div class="leer"><i class="fa-solid fa-circle-question"></i><h2>Diese Webapp gibt es hier nicht</h2>
       <p>Unter <span class="code">{s.ordner}/apps</span> steht keine Datei <span class="code">{kennung}.toml</span>, oder sie ist fehlerhaft.</p>
-      <a class="knopf" href={weg.pfad('apps')} onclick={(e) => weg.klick(e, 'apps')}><i class="fa-solid fa-arrow-left"></i> Alle Webapps</a></div></div>
+      <a class="knopf" href={weg.pfad('dienste')} onclick={(e) => weg.klick(e, 'dienste')}><i class="fa-solid fa-arrow-left"></i> Dienste</a></div></div>
   </div>
 {:else}
   {@const z = APPZUSTAND[a.zustand]}
   <div class="seiteninhalt seite-detail">
     <div class="rahmen-kopf">
-      <a class="zurueck" href={weg.pfad('apps')} onclick={(e) => weg.klick(e, 'apps')}><i class="fa-solid fa-arrow-left"></i> Webapps</a>
+      <a class="zurueck" href={weg.pfad('dienste')} onclick={(e) => weg.klick(e, 'dienste')}><i class="fa-solid fa-arrow-left"></i> Dienste</a>
       <div class="seitenkopf">
         <h1>{a.name}</h1>
         <Zweck zweck={a.zweck} datei={a.datei} />
@@ -78,10 +64,10 @@
         <div class="aktionen">
           {#if a.oberflaeche && a.zustand === 'laeuft'}<a class="knopf ohne" href={a.oberflaeche} target="_blank" rel="noopener" title="Webapp im Browser öffnen"><i class="fa-solid fa-arrow-up-right-from-square"></i> Öffnen</a>{/if}
           {#if !istAn(a.zustand)}
-            <button class="knopf haupt" disabled={!!appArbeitet} onclick={() => bitte('starten')} title="Alle Teile starten, wer gebraucht wird zuerst"><i class="fa-solid fa-play"></i> Starten</button>
+            <button class="knopf haupt" disabled={!!appArbeitet} onclick={() => tun('starten')} title="Alle Teile starten, wer gebraucht wird zuerst"><i class="fa-solid fa-play"></i> Start</button>
           {:else}
-            <button class="knopf" disabled={!!appArbeitet} onclick={() => bitte('anhalten')} title="Alle Teile anhalten, in umgekehrter Folge"><i class="fa-solid fa-stop"></i> Anhalten</button>
-            <button class="knopf ohne" disabled={!!appArbeitet} onclick={() => bitte('neustarten')} title="Alle Teile anhalten und wieder starten"><i class="fa-solid fa-rotate-right"></i> Neu starten</button>
+            <Halten klasse="knopf" gesperrt={!!appArbeitet} tun={() => tun('anhalten')} titel="Halten zum Stoppen, alle Teile"><i class="fa-solid fa-stop"></i> Stopp</Halten>
+            <Halten klasse="knopf" gesperrt={!!appArbeitet} tun={() => tun('neustarten')} titel="Halten zum Neustarten, alle Teile"><i class="fa-solid fa-rotate-right"></i> Neustart</Halten>
           {/if}
         </div>
         {#if a.beschreibung}<p class="unterzeile">{a.beschreibung}</p>{/if}
@@ -94,12 +80,6 @@
         <div class="kennzahl" title={MASS.platte.satz}><b>{gb(a.platte_gb)}</b><span>{MASS.platte.wort}</span></div>
         {#if a.nutzt.length}<div class="kennzahl" class:fehler={erreichbar < a.nutzt.length && a.nutzt.every((n) => n.erreichbar !== null)}><b>{erreichbar} / {a.nutzt.length}</b><span>Nutzt erreichbar</span></div>{/if}
       </div>
-      {#if frage}
-        <div class="bestaetigen"><i class="fa-solid fa-triangle-exclamation"></i>
-          <span>{fragesatz}</span>
-          <div class="rechts"><button class="knopf klein ohne" onclick={() => (frage = null)}>Abbrechen</button>
-            <button class="knopf klein gefahr-voll" onclick={() => frage && tun(frage.art, frage.teil)}>{frage.art === 'anhalten' ? 'Ja, anhalten' : 'Ja, neu starten'}</button></div></div>
-      {/if}
     </div>
 
     <div class="rollfeld">
@@ -141,10 +121,10 @@
               {#if t.meldung && !t.fremd}<div class="hinweis klein {t.zustand === 'gestoert' ? 'gefahr' : 'warnung'}"><i class="fa-solid fa-triangle-exclamation"></i><span>{t.meldung}</span></div>{/if}
               <div class="knoepfe">
                 {#if !istAn(t.zustand)}
-                  <button class="knopf klein" disabled={gesperrt} onclick={() => bitte('starten', t)} title="Diesen Teil starten, mit allem, was er braucht"><i class="fa-solid fa-play"></i> Starten</button>
+                  <button class="knopf klein" disabled={gesperrt} onclick={() => tun('starten', t)} title="Diesen Teil starten, mit allem, was er braucht"><i class="fa-solid fa-play"></i> Start</button>
                 {:else}
-                  <button class="knopf klein" disabled={gesperrt} onclick={() => bitte('anhalten', t)} title="Nur diesen Teil anhalten"><i class="fa-solid fa-stop"></i> Anhalten</button>
-                  <button class="knopf klein ohne" disabled={gesperrt} onclick={() => bitte('neustarten', t)} title="Diesen Teil anhalten und wieder starten"><i class="fa-solid fa-rotate-right"></i> Neu starten</button>
+                  <Halten klasse="knopf klein" {gesperrt} tun={() => tun('anhalten', t)} titel="Halten: nur diesen Teil stoppen{folgen(t)}"><i class="fa-solid fa-stop"></i> Stopp</Halten>
+                  <Halten klasse="knopf klein" {gesperrt} tun={() => tun('neustarten', t)} titel="Halten: nur diesen Teil neu starten{folgen(t)}"><i class="fa-solid fa-rotate-right"></i> Neustart</Halten>
                 {/if}
                 <a class="knopf klein ohne" href={weg.pfad('protokoll', `${a.kennung}/${t.kennung}`)} onclick={(e) => weg.klick(e, 'protokoll', `${a.kennung}/${t.kennung}`)} title="Ganzes Protokoll dieses Teils"><i class="fa-solid fa-scroll"></i> Ganzes Protokoll</a>
               </div>

@@ -6,6 +6,12 @@ const eins = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumF
 export const zahl = (n: number | null | undefined): string => (n == null ? '-' : ganz.format(n));
 /** Speicher: ab 1 GB mit einer Nachkommastelle, darunter in ganzen MB (sonst stünde 0,0 GB da) */
 export const gb = (n: number | null | undefined): string => (n == null ? '-' : n < 1 ? `${ganz.format(Math.round(n * 1024))} MB` : `${eins.format(n)} GB`);
+/** Drei Ziffern: 0,00 / 00,0 / 000 */
+const dreier = (n: number): string => komma(n, n < 9.995 ? 2 : n < 99.95 ? 1 : 0);
+/** Speicher aus MB mit drei Ziffern, ab 1000 in der nächsten Einheit */
+export const speicher = (mb: number | null | undefined): string => (!mb ? '-' : mb < 999.5 ? `${dreier(mb)} MB` : `${dreier(mb / 1024)} GB`);
+/** Prozent eines Kerns: unter 10 mit einer Nachkommastelle */
+export const last = (p: number | null | undefined): string => (p == null ? '-' : `${komma(p, p < 9.95 ? 1 : 0)} %`);
 export const prozent = (anteil: number): string => `${ganz.format(Math.round(anteil * 100))} %`;
 /** Zahl mit fester Zahl an Nachkommastellen, deutsches Komma */
 export const komma = (n: number, stellen = 1): string => n.toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen });

@@ -1,22 +1,26 @@
-// Weg durch die Seiten: echte Pfade (/apps, /apps/<kennung>, /protokoll ...); das Stellwerk liefert für jeden Pfad
+// Weg durch die Seiten: echte Pfade (/dienste/<app>, /geraete, /apps/<kennung>, /protokoll ...); das Stellwerk liefert für jeden Pfad
 // index.html. Zurück und Vor im Browser gehen mit (popstate).
 // Ein Seitenwechsel ist der ruhige Moment für eine neue Fassung (die Adresse steht schon, das Neuladen landet dort).
 import { nachOrtswechsel } from './fassung.svelte';
 
-export type Seite = 'uebersicht' | 'apps' | 'protokoll' | 'ordner';
+export type Seite = 'dienste' | 'abhaengigkeiten' | 'geraete' | 'hintergrund' | 'apps' | 'protokoll' | 'ordner';
 
-const PFADE: Record<Seite, string> = { uebersicht: '/', apps: '/apps', protokoll: '/protokoll', ordner: '/ordner' };
+const PFADE: Record<Seite, string> = {
+  dienste: '/dienste', abhaengigkeiten: '/abhaengigkeiten', geraete: '/geraete', hintergrund: '/hintergrund',
+  apps: '/apps', protokoll: '/protokoll', ordner: '/ordner',
+};
 
 function lesen(): { seite: Seite; rest: string | null } {
   const [, erster, ...rest] = location.pathname.split('/');
-  const seite = (Object.entries(PFADE).find(([, p]) => p === `/${erster ?? ''}`)?.[0] ?? 'uebersicht') as Seite;
+  const seite = (Object.entries(PFADE).find(([, p]) => p === `/${erster ?? ''}`)?.[0] ?? 'dienste') as Seite;
   const teile = rest.filter(Boolean);
+  if (seite === 'apps' && !teile.length) return { seite: 'dienste', rest: null };   // die frühere Liste der Webapps
   return { seite, rest: teile.length ? teile.map(decodeURIComponent).join('/') : null };
 }
 
 class Weg {
   seite = $state<Seite>(lesen().seite);
-  /** Rest des Pfades: unter Webapps die Kennung der App in der Detailansicht, im Protokoll app/teil */
+  /** Rest des Pfades: die gewählte App, im Protokoll app/teil */
   rest = $state<string | null>(lesen().rest);
 
   constructor() {
@@ -29,6 +33,7 @@ class Weg {
   }
 
   pfad(seite: Seite, rest?: string | null): string {
+    if (seite === 'dienste' && !rest) return '/';
     return PFADE[seite] + (rest ? `/${rest.split('/').map(encodeURIComponent).join('/')}` : '');
   }
 

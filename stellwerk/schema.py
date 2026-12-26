@@ -15,9 +15,10 @@ from pydantic import BaseModel
 from pydantic.json_schema import models_json_schema
 
 from .api import Fassung, Stand
+from .haus.ordnen import HausStand
 
 # Antworten: jedes Feld wird immer mitgeschickt, auch mit Vorgabewert (auch in eingebetteten Modellen)
-AUSGABE: list[type[BaseModel]] = [Stand, Fassung, Ergebnis, Protokollauszug]
+AUSGABE: list[type[BaseModel]] = [Stand, HausStand, Fassung, Ergebnis, Protokollauszug]
 
 
 def schema() -> dict:

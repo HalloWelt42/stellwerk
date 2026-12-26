@@ -1,10 +1,10 @@
-// Ansicht je Gerät: Thema, Schriftstufe und wie die Webapps gezeigt werden, gemerkt im Browser. Farbwelt, Blauart und
-// Flächen (Ziegel) stehen fest in index.html.
+// Ansicht je Gerät: Thema und Schriftstufe, gemerkt im Browser. Farbwelt, Blauart und Flächen (Ziegel) stehen fest in
+// index.html. Geschaltet wird mit den drei Tasten oben rechts (teile/Kopf.svelte).
 
-export type Thema = 'dunkel' | 'hell';
-export type Schrift = 'klein' | 'mittel' | 'gross';
-/** Webapps als ausführliche Liste (je App alle Teile) oder als Karten zum Überblick */
-export type AppAnsichtArt = 'liste' | 'karten';
+export const THEMEN = ['system', 'dunkel', 'hell'] as const;
+export const SCHRIFTEN = ['klein', 'mittel', 'gross', 'groesser', 'riesig'] as const;
+export type Thema = (typeof THEMEN)[number];
+export type Schrift = (typeof SCHRIFTEN)[number];
 
 function lesen<T extends string>(schluessel: string, erlaubt: readonly T[], vorgabe: T): T {
   try {
@@ -24,31 +24,34 @@ function merken(schluessel: string, wert: string): void {
 }
 
 class Ansicht {
-  thema = $state<Thema>(lesen('thema', ['dunkel', 'hell'] as const, 'dunkel'));
-  schrift = $state<Schrift>(lesen('schrift', ['klein', 'mittel', 'gross'] as const, 'gross'));
-  apps = $state<AppAnsichtArt>(lesen('apps', ['liste', 'karten'] as const, 'karten'));
+  thema = $state<Thema>(lesen('thema', THEMEN, 'system'));
+  schrift = $state<Schrift>(lesen('schrift', SCHRIFTEN, 'gross'));
 
-  setzeThema(t: Thema): void {
-    this.thema = t;
-    merken('thema', t);
+  /** Reihum: System, Dunkel, Hell */
+  naechstesThema(): void {
+    this.thema = THEMEN[(THEMEN.indexOf(this.thema) + 1) % THEMEN.length];
+    merken('thema', this.thema);
     ansichtAnwenden();
   }
 
-  setzeSchrift(s: Schrift): void {
-    this.schrift = s;
-    merken('schrift', s);
-    ansichtAnwenden();
+  /** Gibt es in dieser Richtung noch eine Stufe? */
+  kann(schritt: 1 | -1): boolean {
+    return SCHRIFTEN[SCHRIFTEN.indexOf(this.schrift) + schritt] !== undefined;
   }
 
-  setzeApps(a: AppAnsichtArt): void {
-    this.apps = a;
-    merken('apps', a);
+  schriftSchritt(schritt: 1 | -1): void {
+    if (!this.kann(schritt)) return;
+    this.schrift = SCHRIFTEN[SCHRIFTEN.indexOf(this.schrift) + schritt];
+    merken('schrift', this.schrift);
+    ansichtAnwenden();
   }
 }
 
 export const ansicht = new Ansicht();
+const systemHell = matchMedia('(prefers-color-scheme: light)');
 
 export function ansichtAnwenden(): void {
-  document.documentElement.dataset.theme = ansicht.thema;
+  document.documentElement.dataset.theme = ansicht.thema === 'system' ? (systemHell.matches ? 'hell' : 'dunkel') : ansicht.thema;
   document.documentElement.dataset.schrift = ansicht.schrift;
 }
+systemHell.addEventListener('change', ansichtAnwenden);

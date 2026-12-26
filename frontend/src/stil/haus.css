@@ -1,0 +1,53 @@
+/*
+ * Schale und gemeinsame Bausteine der Ansichten über alle Geräte (Entwurf SW-5): Kopf mit Geräten, Menü, Bereiche,
+ * Punkte, Balken, Chips. Klassen mit h-, damit sie sich mit stil.css nicht mischen. Maße in em folgen der Schriftstufe.
+ */
+
+.h-schale { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / 12.5em minmax(0, 1fr); overflow: hidden;
+            font-size: var(--sw-gr-klein); line-height: 1.35; }
+.h-schale > .haupt { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+:where(.h-schale) button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.h-schale button:focus-visible, .h-schale a:focus-visible, .h-schale input:focus-visible { outline: none; background: var(--sw-karte-3); }
+.h-zahl { font-variant-numeric: tabular-nums; }
+.h-leise { color: var(--sw-text-3); }
+.h-kurz { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.h-rechts { text-align: right; }
+
+/* Inhalt mit Seitenleiste rechts */
+.h-flaeche { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 420px; }
+.h-flaeche.voll { grid-template-columns: minmax(0, 1fr); }
+.h-roll { overflow: auto; padding: 14px 16px; min-width: 0; }
+.h-leer { color: var(--sw-text-3); padding: 24px 8px; }
+
+/* Bereich mit Überschrift */
+.h-bereich { background: var(--sw-flaeche); border-radius: 3px; padding: 8px; }
+.h-bereich h2 { font-size: 1.05em; font-weight: 600; margin: 2px 6px 6px; display: flex; gap: 8px; align-items: center; }
+.h-bereich h2 > i { color: var(--sw-akzent-schrift); width: 1.25em; text-align: center; }
+.h-bereich h2 .n { margin-left: auto; font-weight: 400; white-space: nowrap; }
+
+.h-punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--sw-erfolg); display: inline-block; flex: none; }
+.h-punkt.halb { background: var(--sw-honig); }
+.h-punkt.aus { background: var(--sw-text-3); opacity: 0.6; }
+.h-punkt.krank { background: var(--sw-gefahr); }
+
+.h-balken { height: 7px; background: var(--sw-mulde); border-radius: 2px; overflow: hidden; display: block; }
+.h-balken i { display: block; height: 100%; background: var(--sw-info); }
+.h-balken i.voll { background: var(--sw-warnung); }
+
+.h-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.h-schale .h-chip { background: var(--sw-karte); border-radius: 3px; padding: 6px 8px; display: flex; gap: 8px; align-items: center; text-align: left; min-width: 0; }
+.h-schale .h-chip:hover { background: var(--sw-karte-3); }
+
+/* Taste mit Symbol in einer Zeile */
+.h-schale .h-taste { width: 30px; height: 30px; padding: 0; border-radius: 3px; background: var(--sw-karte-2); position: relative; overflow: hidden; touch-action: manipulation; }
+.h-schale .h-taste:hover:not(:disabled) { background: var(--sw-karte-3); }
+.h-schale button:disabled { opacity: 0.4; cursor: default; }
+
+@media (max-width: 1100px) { .h-flaeche { grid-template-columns: minmax(0, 1fr) 360px; } }
+
+/* Schmal: Menü als unterste Zeile, die gewählte App liegt über der Liste */
+@media (max-width: 860px) {
+  .h-schale { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .h-flaeche { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .h-roll { padding: 8px; }
+}

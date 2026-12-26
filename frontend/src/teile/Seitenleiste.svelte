@@ -1,52 +1,45 @@
 <script lang="ts">
-  // Menü wie in Leitstelle und Maschinenraum: oben die Arbeitsseiten, darunter System, ganz unten die Ansicht.
-  // Pillen nur, wo etwas Bedeutsames passiert; nie Gesamtzahlen.
-  import { ansicht } from '../lib/ansicht.svelte';
+  // Menü: die vier Ansichten, darunter Protokoll und App-Dateien. Die gewählte App bleibt beim Wechsel gewählt.
+  import { haus, vorbei } from '../lib/haus.svelte';
   import { lage } from '../lib/stand.svelte';
   import { weg, type Seite } from '../lib/weg.svelte';
 
-  const s = $derived(lage.stand);
-  const pillen = $derived.by(() => {
-    const p: Partial<Record<Seite, { zahl: number; klasse: string; satz: string }>> = {};
-    if (!s) return p;
-    const gestoert = s.apps.filter((a) => a.zustand === 'gestoert');
-    if (gestoert.length) p.apps = { zahl: gestoert.length, klasse: 'gefahr', satz: `Gestört: ${gestoert.map((a) => a.name).join(', ')}` };
-    if (s.ladefehler.length) p.ordner = { zahl: s.ladefehler.length, klasse: 'gefahr', satz: `Fehlerhafte Dateien: ${s.ladefehler.map((f) => f.datei).join(', ')}` };
-    return p;
-  });
-
-  const NAVI: [string, string, Seite][] = [
-    ['Übersicht', 'fa-traffic-light', 'uebersicht'],
-    ['Webapps', 'fa-window-maximize', 'apps'],
+  const fremd = $derived((haus.stand?.apps ?? []).reduce((n, a) => n + haus.teile(a).filter(vorbei).length, 0));
+  const fehler = $derived(lage.stand?.ladefehler ?? []);
+  const MITWAHL: Seite[] = ['dienste', 'abhaengigkeiten', 'geraete', 'hintergrund'];
+  const NAVI: [Seite, string, string][] = [
+    ['dienste', 'Dienste', 'fa-table-cells'], ['abhaengigkeiten', 'Abhängigkeiten', 'fa-diagram-project'], ['geraete', 'Geräte', 'fa-server'],
+    ['hintergrund', 'Hintergrund', 'fa-gear'], ['protokoll', 'Protokoll', 'fa-scroll'], ['ordner', 'Ordner', 'fa-folder-open'],
   ];
-  const SYSTEM: [string, string, Seite][] = [
-    ['Protokoll', 'fa-terminal', 'protokoll'],
-    ['Ordner', 'fa-folder-open', 'ordner'],
-  ];
+  const wahl = $derived(MITWAHL.includes(weg.seite) ? weg.rest : null);
+  const ziel = (s: Seite) => (MITWAHL.includes(s) ? wahl : null);
+  const aktiv = $derived(weg.seite === 'apps' ? 'dienste' : weg.seite);
 </script>
 
-{#snippet eintrag(name: string, symbol: string, seite: Seite)}
-  <a class="navi" class:aktiv={weg.seite === seite} href={weg.pfad(seite)} onclick={(e) => weg.klick(e, seite)} title={name}>
-    <i class="fa-solid {symbol}"></i>{name}
-    {#if pillen[seite]}<span class="zaehler pille {pillen[seite]?.klasse}" title={pillen[seite]?.satz}>{pillen[seite]?.zahl}</span>{/if}
-  </a>
-{/snippet}
-
-<nav class="seite">
-  {#each NAVI as [name, symbol, seite] (seite)}{@render eintrag(name, symbol, seite)}{/each}
-  <div class="etikett">System</div>
-  {#each SYSTEM as [name, symbol, seite] (seite)}{@render eintrag(name, symbol, seite)}{/each}
-
-  <div class="ansicht">
-    <div class="etikett">Ansicht</div>
-    <span class="stufen" title="Thema dieser Oberfläche auf diesem Gerät">
-      <button class:an={ansicht.thema === 'dunkel'} onclick={() => ansicht.setzeThema('dunkel')}>Dunkel</button>
-      <button class:an={ansicht.thema === 'hell'} onclick={() => ansicht.setzeThema('hell')}>Hell</button>
-    </span>
-    <span class="stufen" title="Schriftgröße auf diesem Gerät">
-      <button class:an={ansicht.schrift === 'klein'} onclick={() => ansicht.setzeSchrift('klein')}>Klein</button>
-      <button class:an={ansicht.schrift === 'mittel'} onclick={() => ansicht.setzeSchrift('mittel')}>Mittel</button>
-      <button class:an={ansicht.schrift === 'gross'} onclick={() => ansicht.setzeSchrift('gross')}>Groß</button>
-    </span>
-  </div>
+<nav>
+  {#each NAVI as [seite, name, symbol] (seite)}
+    <a class:an={aktiv === seite} href={weg.pfad(seite, ziel(seite))} onclick={(e) => weg.klick(e, seite, ziel(seite))} title={name}>
+      <i class="fa-solid {symbol}"></i><span class="name h-kurz">{name}</span>
+      {#if seite === 'hintergrund'}<span class="n h-zahl h-leise" title="{fremd} Teile laufen, ohne dass das Stellwerk sie gestartet hat">{fremd || ''}</span>
+      {:else if seite === 'ordner' && fehler.length}<span class="n h-zahl fehler" title="Fehlerhafte Dateien: {fehler.map((f) => f.datei).join(', ')}">{fehler.length}</span>{/if}</a>
+  {/each}
+  <div class="version h-leise h-zahl" class:fehler={!lage.erreichbar}>{lage.erreichbar ? (lage.stand?.version ?? '') : 'Keine Verbindung'}</div>
 </nav>
+
+<style>
+  nav { background: var(--sw-leiste); padding: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  a { padding: 10px; border-radius: 3px; display: flex; gap: 10px; align-items: center; color: var(--sw-text-2); text-decoration: none; }
+  a:hover { background: var(--sw-flaeche); }
+  a.an { background: var(--sw-karte-2); color: var(--sw-text); font-weight: 600; }
+  a i { width: 1.25em; text-align: center; flex: none; }
+  .n { margin-left: auto; font-weight: 400; }
+  .fehler { color: var(--sw-gefahr-marke); }
+  .version { margin-top: auto; padding: 4px 10px; }
+  @media (max-width: 860px) {
+    nav { order: 3; flex-direction: row; padding: 4px; }
+    a { flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 1px; font-size: 12px; }
+    a i { font-size: 18px; }
+    .name { max-width: 100%; }
+    .n, .version { display: none; }
+  }
+</style>
